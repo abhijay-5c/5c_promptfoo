@@ -44,19 +44,19 @@ const EvaluateTestSuiteCreator: React.FC = () => {
   const [globalAssertionOpen, setGlobalAssertionOpen] = useState(false);
 
   const { config, updateConfig, reset } = useStore();
-  const { providers = [], prompts = [] } = config;
+  const { providers = [], prompts = [] } = config as any;
 
-  const handleSaveGlobalAssertion = (assertion: any) => {
-    const currentAssertions = (config?.defaultTest as any)?.assert || [];
+  const handleSaveGlobalAssertion = (assertions: any[]) => {
+    const cfg: any = config || {};
+    const currentAssertions = (cfg?.defaultTest as any)?.assert || [];
     // Clear per-test assertions when a global assertion is added
-    const clearedTests = (config.tests || []).map((t: any) => ({
-      ...t,
-      assert: [],
-    }));
+    const clearedTests = Array.isArray(cfg.tests)
+      ? (cfg.tests as any[]).map((t: any) => ({ ...t, assert: [] }))
+      : [];
     updateConfig({
       defaultTest: {
-        ...(config.defaultTest || {}),
-        assert: [...currentAssertions, assertion],
+        ...(cfg.defaultTest || {}),
+        assert: [...currentAssertions, ...(assertions || [])],
       },
       tests: clearedTests,
     });

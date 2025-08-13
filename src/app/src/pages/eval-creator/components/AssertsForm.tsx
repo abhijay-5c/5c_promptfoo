@@ -15,7 +15,7 @@ interface AssertsFormProps {
   initialValues: Assertion[];
 }
 
-const assertTypes: AssertionType[] = [
+export const assertTypes: AssertionType[] = [
   'equals',
   'contains',
   'icontains',

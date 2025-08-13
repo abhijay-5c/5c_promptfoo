@@ -413,7 +413,7 @@ export default function ResultsView({
   };
 
   const [globalAssertionOpen, setGlobalAssertionOpen] = React.useState(false);
-  const handleSaveGlobalAssertion = async (assertion: any) => {
+  const handleSaveGlobalAssertion = async (assertions: any[]) => {
     if (!config) return;
     const newConfig = {
       ...config,
@@ -421,7 +421,7 @@ export default function ResultsView({
         ...(config.defaultTest || {}),
         assert: [
           ...((config.defaultTest && (config.defaultTest as any).assert) || []),
-          assertion,
+          ...assertions,
         ],
       },
       // Clear per-test assertions when a global assertion is added
@@ -440,10 +440,10 @@ export default function ResultsView({
         throw new Error('Network response was not ok');
       }
       setConfig(newConfig);
-      showToast('Global assertion added', 'success');
+      showToast('Global assertions added', 'success');
     } catch (error) {
-      console.error('Failed to update config with global assertion:', error);
-      showToast('Failed to add global assertion', 'error');
+      console.error('Failed to update config with global assertions:', error);
+      showToast('Failed to add global assertions', 'error');
     }
   };
 
