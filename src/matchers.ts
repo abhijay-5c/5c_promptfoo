@@ -20,6 +20,7 @@ import {
   SELECT_BEST_PROMPT,
 } from './prompts';
 import { loadApiProvider } from './providers';
+import cliState from './cliState';
 import { getDefaultProviders } from './providers/defaults';
 import { LLAMA_GUARD_REPLICATE_PROVIDER } from './redteam/constants';
 import { shouldGenerateRemote } from './redteam/remoteGeneration';
@@ -77,7 +78,7 @@ async function loadFromProviderOptions(provider: ProviderOptions) {
   );
   invariant(provider.id, 'Provider supplied to assertion must have an id');
   // TODO(ian): set basepath if invoked from filesystem config
-  return loadApiProvider(provider.id, { options: provider as ProviderOptions });
+  return loadApiProvider(provider.id, { options: provider as ProviderOptions, env: cliState.config?.env });
 }
 
 export async function getGradingProvider(
@@ -88,7 +89,7 @@ export async function getGradingProvider(
   let finalProvider: ApiProvider | null;
   if (typeof provider === 'string') {
     // Defined as a string
-    finalProvider = await loadApiProvider(provider);
+    finalProvider = await loadApiProvider(provider, { env: cliState.config?.env });
   } else if (typeof provider === 'object' && typeof (provider as ApiProvider).id === 'function') {
     // Defined as an ApiProvider interface
     finalProvider = provider as ApiProvider;

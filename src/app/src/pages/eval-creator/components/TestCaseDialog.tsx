@@ -9,6 +9,7 @@ import DialogTitle from '@mui/material/DialogTitle';
 import AssertsForm from './AssertsForm';
 import VarsForm from './VarsForm';
 import type { Assertion, TestCase } from '@promptfoo/types';
+import { useStore } from '@app/stores/evalConfig';
 
 interface TestCaseFormProps {
   open: boolean;
@@ -25,6 +26,10 @@ const TestCaseForm: React.FC<TestCaseFormProps> = ({
   initialValues,
   onCancel,
 }) => {
+  const { config } = useStore();
+  const hasGlobalAsserts = Array.isArray((config as any)?.defaultTest?.assert)
+    ? ((config as any).defaultTest.assert as any[]).length > 0
+    : false;
   const [description, setDescription] = useState(initialValues?.description || '');
   const [vars, setVars] = useState(initialValues?.vars || {});
   const [asserts, setAsserts] = useState(initialValues?.assert || []);
@@ -34,7 +39,7 @@ const TestCaseForm: React.FC<TestCaseFormProps> = ({
     if (initialValues) {
       setDescription(initialValues.description || '');
       setVars(initialValues.vars || {});
-      setAsserts(initialValues.assert || []);
+      setAsserts(hasGlobalAsserts ? [] : initialValues.assert || []);
     } else {
       setDescription('');
       setVars({});
@@ -47,7 +52,7 @@ const TestCaseForm: React.FC<TestCaseFormProps> = ({
       {
         description,
         vars,
-        assert: asserts,
+        assert: hasGlobalAsserts ? [] : asserts,
       },
       close,
     );
@@ -65,29 +70,25 @@ const TestCaseForm: React.FC<TestCaseFormProps> = ({
       <DialogTitle>{initialValues ? 'Edit Test Case' : 'Add Test Case'}</DialogTitle>
       <DialogContent>
         <Box>
-          {/*
-          <TextField
-            label="Description"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            fullWidth
-            margin="normal"
-          />
-          */}
+          {/**
+           * Description field intentionally hidden in this UI
+           */}
           <VarsForm
             onAdd={(vars) => setVars(vars)}
             varsList={varsList}
             initialValues={initialValues?.vars as Record<string, string>}
           />
-          <AssertsForm
-            key={assertsFormKey}
-            onAdd={(asserts) => setAsserts(asserts)}
-            initialValues={
-              ((initialValues?.assert || []).filter(
-                (item) => item.type !== 'assert-set',
-              ) as Assertion[]) || []
-            }
-          />
+          {!hasGlobalAsserts && (
+            <AssertsForm
+              key={assertsFormKey}
+              onAdd={(asserts) => setAsserts(asserts)}
+              initialValues={
+                ((initialValues?.assert || []).filter(
+                  (item) => item.type !== 'assert-set',
+                ) as Assertion[]) || []
+              }
+            />
+          )}
         </Box>
       </DialogContent>
       <DialogActions>

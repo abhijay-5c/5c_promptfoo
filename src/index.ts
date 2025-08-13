@@ -18,6 +18,7 @@ import { Strategies } from './redteam/strategies';
 import { readFilters, writeMultipleOutputs, writeOutput } from './util';
 import { maybeLoadFromExternalFile } from './util/file';
 import { readTests } from './util/testCaseReader';
+import cliState from './cliState';
 
 import type { EvaluateOptions, EvaluateTestSuite, Scenario, TestSuite } from './types';
 import type { ApiProvider } from './types/providers';
@@ -29,6 +30,13 @@ async function evaluate(testSuite: EvaluateTestSuite, options: EvaluateOptions =
   if (testSuite.writeLatestResults) {
     await runDbMigrations();
   }
+
+  // Ensure UI-supplied env is visible to provider resolution paths
+  // so assertions that specify provider as a string can see API keys.
+  cliState.config = {
+    ...(cliState.config || {}),
+    env: { ...(cliState.config?.env || {}), ...(testSuite.env || {}) },
+  };
 
   const loadedProviders = await loadApiProviders(testSuite.providers, {
     env: testSuite.env,

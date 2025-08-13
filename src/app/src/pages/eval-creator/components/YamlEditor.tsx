@@ -73,6 +73,7 @@ const YamlEditorComponent: React.FC<YamlEditorProps> = ({
   }>({ show: false, message: '', severity: 'info' });
 
   const { getTestSuite, updateConfig } = useStore();
+  const config = useStore((s) => s.config);
 
   const parseAndUpdateStore = (yamlContent: string) => {
     try {
@@ -196,6 +197,17 @@ const YamlEditorComponent: React.FC<YamlEditorProps> = ({
     }
     // Deliberately omitting getTestSuite from dependencies to avoid potential re-render loops
   }, [initialYaml, initialConfig]);
+
+  // Auto-refresh when store config changes, if not editing
+  React.useEffect(() => {
+    if (!isEditing) {
+      const currentConfig = getTestSuite();
+      const formattedCode = formatYamlWithSchema(currentConfig);
+      setCode(formattedCode);
+      setOriginalCode(formattedCode);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [config, isEditing]);
 
   // Track unsaved changes
   React.useEffect(() => {

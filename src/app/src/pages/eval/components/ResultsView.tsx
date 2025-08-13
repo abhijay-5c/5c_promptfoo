@@ -60,6 +60,7 @@ import './ResultsView.css';
 import BarChartIcon from '@mui/icons-material/BarChart';
 import FormControl from '@mui/material/FormControl';
 import InputLabel from '@mui/material/InputLabel';
+import GlobalAssertionDialog from './GlobalAssertionDialog';
 
 const ResponsiveStack = styled(Stack)(({ theme }) => ({
   maxWidth: '100%',
@@ -408,6 +409,41 @@ export default function ResultsView({
       } catch (error) {
         console.error('Failed to update table:', error);
       }
+    }
+  };
+
+  const [globalAssertionOpen, setGlobalAssertionOpen] = React.useState(false);
+  const handleSaveGlobalAssertion = async (assertion: any) => {
+    if (!config) return;
+    const newConfig = {
+      ...config,
+      defaultTest: {
+        ...(config.defaultTest || {}),
+        assert: [
+          ...((config.defaultTest && (config.defaultTest as any).assert) || []),
+          assertion,
+        ],
+      },
+      // Clear per-test assertions when a global assertion is added
+      tests: (config.tests || []).map((t: any) => ({ ...t, assert: [] })),
+    } as typeof config;
+
+    try {
+      const response = await callApi(`/eval/${evalId}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ config: newConfig }),
+      });
+      if (!response.ok) {
+        throw new Error('Network response was not ok');
+      }
+      setConfig(newConfig);
+      showToast('Global assertion added', 'success');
+    } catch (error) {
+      console.error('Failed to update config with global assertion:', error);
+      showToast('Failed to add global assertion', 'error');
     }
   };
 
@@ -825,6 +861,18 @@ export default function ResultsView({
                             Edit name
                           </MenuItem>
                         </Tooltip>
+                        <Tooltip title="Add a global assertion applied to all rows" placement="left">
+                          <MenuItem
+                            onClick={() => {
+                              setGlobalAssertionOpen(true);
+                            }}
+                          >
+                            <ListItemIcon>
+                              <SettingsIcon fontSize="small" />
+                            </ListItemIcon>
+                            Add global assertion
+                          </MenuItem>
+                        </Tooltip>
                         <Tooltip title="Edit this eval in the web UI" placement="left">
                           <MenuItem
                             onClick={() => {
@@ -926,6 +974,11 @@ export default function ResultsView({
       />
       <SettingsModal open={viewSettingsModalOpen} onClose={() => setViewSettingsModalOpen(false)} />
       <EvalSelectorKeyboardShortcut onEvalSelected={onRecentEvalSelected} />
+      <GlobalAssertionDialog
+        open={globalAssertionOpen}
+        onClose={() => setGlobalAssertionOpen(false)}
+        onSave={handleSaveGlobalAssertion}
+      />
     </>
   );
 }

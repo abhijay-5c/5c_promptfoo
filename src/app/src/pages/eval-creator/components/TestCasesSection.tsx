@@ -58,6 +58,11 @@ const TestCasesSection: React.FC<TestCasesSectionProps> = ({ varsList }) => {
   const { config, updateConfig } = useStore();
   const testCases = (config.tests || []) as TestCase[];
   const setTestCases = (cases: TestCase[]) => updateConfig({ tests: cases });
+  // Count global assertions defined in defaultTest
+  const globalAssertCount = Array.isArray((config as any)?.defaultTest?.assert)
+    ? ((config as any).defaultTest.assert as any[]).length
+    : 0;
+  const hasGlobalAsserts = globalAssertCount > 0;
   const [editingTestCaseIndex, setEditingTestCaseIndex] = React.useState<number | null>(null);
   const [testCaseDialogOpen, setTestCaseDialogOpen] = React.useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = React.useState(false);
@@ -310,7 +315,11 @@ const TestCasesSection: React.FC<TestCasesSectionProps> = ({ varsList }) => {
                       {testCase.description || `Test Case #${index + 1}`}
                     </Typography>
                   </TableCell>
-                  <TableCell>{testCase.assert?.length || 0} assertions</TableCell>
+                  <TableCell>
+                    {hasGlobalAsserts
+                      ? `0 assertions (global: ${globalAssertCount})`
+                      : `${testCase.assert?.length || 0} assertions`}
+                  </TableCell>
                   <TableCell>
                     {Object.entries(testCase.vars || {})
                       .map(([k, v]) => k + '=' + v)

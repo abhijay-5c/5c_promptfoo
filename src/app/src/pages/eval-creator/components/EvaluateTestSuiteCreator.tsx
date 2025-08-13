@@ -20,6 +20,8 @@ import TestCasesSection from './TestCasesSection';
 import YamlEditor from './YamlEditor';
 import type { ProviderOptions } from '@promptfoo/types';
 import './EvaluateTestSuiteCreator.css';
+import SettingsIcon from '@mui/icons-material/Settings';
+import GlobalAssertionDialog from '../../eval/components/GlobalAssertionDialog';
 
 function ErrorFallback({
   error,
@@ -39,9 +41,26 @@ function ErrorFallback({
 
 const EvaluateTestSuiteCreator: React.FC = () => {
   const [resetDialogOpen, setResetDialogOpen] = useState(false);
+  const [globalAssertionOpen, setGlobalAssertionOpen] = useState(false);
 
   const { config, updateConfig, reset } = useStore();
   const { providers = [], prompts = [] } = config;
+
+  const handleSaveGlobalAssertion = (assertion: any) => {
+    const currentAssertions = (config?.defaultTest as any)?.assert || [];
+    // Clear per-test assertions when a global assertion is added
+    const clearedTests = (config.tests || []).map((t: any) => ({
+      ...t,
+      assert: [],
+    }));
+    updateConfig({
+      defaultTest: {
+        ...(config.defaultTest || {}),
+        assert: [...currentAssertions, assertion],
+      },
+      tests: clearedTests,
+    });
+  };
 
   // Ensure providers is always an array of ProviderOptions
   const normalizedProviders: ProviderOptions[] = React.useMemo(() => {
@@ -108,6 +127,14 @@ const EvaluateTestSuiteCreator: React.FC = () => {
         <Stack direction="row" spacing={2}>
           <RunTestSuiteButton />
           <ConfigureEnvButton />
+          <Button
+            variant="outlined"
+            color="primary"
+            startIcon={<SettingsIcon />}
+            onClick={() => setGlobalAssertionOpen(true)}
+          >
+            Add global assertion
+          </Button>
           <Button variant="outlined" color="primary" onClick={() => setResetDialogOpen(true)}>
             Reset
           </Button>
@@ -182,6 +209,14 @@ const EvaluateTestSuiteCreator: React.FC = () => {
           </Button>
         </DialogActions>
       </Dialog>
+      <GlobalAssertionDialog
+        open={globalAssertionOpen}
+        onClose={() => setGlobalAssertionOpen(false)}
+        onSave={(a) => {
+          handleSaveGlobalAssertion(a);
+          setGlobalAssertionOpen(false);
+        }}
+      />
     </Container>
   );
 };
